@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sistema Integrado - Gestão Completa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { margin:0; padding:0; box-sizing:border-box }
+body { 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+.container { 
+  max-width: 800px; 
+  margin: auto; 
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  overflow: hidden;
+  margin-bottom: 30px;
+}
+.header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 30px;
+  text-align: center;
+}
+.content { padding: 30px }
+.hidden { display: none !important }
+.card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  padding: 25px;
+  margin: 15px 0;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: transform .3s, box-shadow .3s;
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(102,126,234,.4);
+}
+.card-icon { font-size: 40px; margin-right: 20px }
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform .2s;
+  margin-top: 10px;
+}
+button:hover { transform: scale(1.02) }
+button:active { transform: scale(.98) }
+button.secondary { background: #6b7280; margin-top: 5px; }
+button.danger { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); margin-top: 5px; }
+input, textarea, select {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 14px;
+}
+label { display: block; margin-top: 15px; font-weight: 600; color: #374151; margin-bottom: 5px; }
+
+/* ESTILO DOS FILTROS */
+.filtro-box {
+  background: #f3f4f6;
+  padding: 20px;
+  border-radius: 15px;
+  margin-bottom: 25px;
+  border: 1px solid #e5e7eb;
+}
+.filtro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.alert { padding: 15px; border-radius: 10px; margin: 15px 0; display: none; }
+.alert.success { background: #d1fae5; color: #065f46; border: 2px solid #10b981 }
+.alert.error { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444 }
+
+.loading { display: none; text-align: center; padding: 20px; }
+.spinner {
+  border: 4px solid #f3f4f6;
+  border-top: 4px solid #667eea;
+  border-radius: 50%;
+  width: 40px; height: 40px;
+  animation: spin 1s linear infinite;
+  margin: auto;
+}
+@keyframes spin { 0% { transform: rotate(0deg) } 100% { transform: rotate(360deg) } }
+
+.lista-registros { margin-top: 20px; max-height: 500px; overflow-y: auto; padding-right: 5px; }
+.registro {
+  background: #f9fafb;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border-left: 4px solid #667eea;
+}
+.registro-header { display: flex; justify-content: space-between; font-weight: bold; color: #667eea; }
+.resumo-financeiro { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 15px; }
+.card-resumo { background: #f9fafb; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #e5e7eb; }
+.card-resumo-valor { font-size: 18px; font-weight: bold; color: #667eea; }
+</style>
+</head>
+<body>
+
+<div class="container" id="telaLogin">
+  <div class="header">
+    <h1>🔐 Sistema Integrado</h1>
+    <p>Gestão de Informações</p>
+  </div>
+  <div class="content">
+    <div class="alert" id="alertLogin"></div>
+    <label>Nome Completo</label>
+    <input id="nome" placeholder="Digite seu nome">
+    <label>CPF</label>
+    <input id="cpf" placeholder="000.000.000-00" maxlength="14">
+    <label>E-mail</label>
+    <input id="email" type="email" placeholder="seu@email.com">
+    <button onclick="fazerLogin()">🔓 Entrar no Sistema</button>
+    <div class="loading" id="loadingLogin"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<div class="container hidden" id="telaDashboard">
+  <div class="header">
+    <h1 id="bemvindo">Olá!</h1>
+    <div id="infoUsuario" style="font-size:12px; opacity:0.8; margin-top:10px"></div>
+  </div>
+  <div class="content">
+    <div class="resumo-financeiro" id="resumoFinanceiro"></div>
+    <div class="card" onclick="abrirTela('telaFinanceiro')">
+      <span class="card-icon">💰</span>
+      <div>FINANCEIRO<br><small style="font-weight:normal">Contas e Fluxo</small></div>
+    </div>
+    <div class="card" onclick="abrirTela('telaInvestimentos')">
+      <span class="card-icon">📈</span>
+      <div>INVESTIMENTOS<br><small style="font-weight:normal">Patrimônio</small></div>
+    </div>
+    <div class="card" onclick="abrirTela('telaAnotacoes')">
+      <span class="card-icon">📝</span>
+      <div>ANOTAÇÕES<br><small style="font-weight:normal">Lembretes</small></div>
+    </div>
+    <button class="danger" onclick="fazerLogout()">🚪 Sair</button>
+  </div>
+</div>
+
+<div class="container hidden" id="telaFinanceiro">
+  <div class="header"><h1>💰 Financeiro</h1></div>
+  <div class="content">
+    <div class="filtro-box">
+      <label>🔍 Pesquisar (Palavra, Valor ou Data)</label>
+      <input type="text" id="buscaFinanceiro" placeholder="Ex: Aluguel, 150.00, 10/05..." oninput="filtrarGeral('Financeiro')">
+      
+      <div class="filtro-grid">
+        <div>
+          <label>📅 Data Inicial</label>
+          <input type="date" id="iniFinanceiro" onchange="filtrarGeral('Financeiro')">
+        </div>
+        <div>
+          <label>📅 Data Final</label>
+          <input type="date" id="fimFinanceiro" onchange="filtrarGeral('Financeiro')">
+        </div>
+      </div>
+
+      <label>👁️ Modo de Exibição</label>
+      <select id="modoFinanceiro" onchange="filtrarGeral('Financeiro')">
+        <option value="todos">Mostrar Todos os Registros</option>
+        <option value="hoje">Apenas Registros de Hoje</option>
+        <option value="oculto">Ocultar Lista (Privacidade)</option>
+      </select>
+    </div>
+
+    <div class="alert" id="alertFinanceiro"></div>
+    <label>Novo Lançamento</label>
+    <select id="tipoFin">
+      <option value="A Pagar">💸 A Pagar</option>
+      <option value="Pago">✅ Pago</option>
+      <option value="A Receber">💵 A Receber</option>
+      <option value="Recebido">✅ Recebido</option>
+    </select>
+    <input id="descFin" placeholder="Descrição">
+    <input id="valorFin" placeholder="Valor R$">
+    <input id="dataFin" type="date">
+    <button onclick="salvarFinanceiro()">💾 Salvar</button>
+    <button class="secondary" onclick="abrirTela('telaDashboard')">← Voltar</button>
+    
+    <div class="loading" id="loadingFinanceiro"><div class="spinner"></div></div>
+    <div class="lista-registros" id="listaFinanceiro"></div>
+  </div>
+</div>
+
+<div class="container hidden" id="telaInvestimentos">
+  <div class="header"><h1>📈 Investimentos</h1></div>
+  <div class="content">
+    <div class="filtro-box">
+      <input type="text" id="buscaInvestimentos" placeholder="🔍 Pesquisar ativo..." oninput="filtrarGeral('Investimentos')">
+      <div class="filtro-grid">
+        <input type="date" id="iniInvestimentos" onchange="filtrarGeral('Investimentos')">
+        <input type="date" id="fimInvestimentos" onchange="filtrarGeral('Investimentos')">
+      </div>
+      <select id="modoInvestimentos" onchange="filtrarGeral('Investimentos')">
+        <option value="todos">Mostrar Todos</option>
+        <option value="hoje">Hoje</option>
+        <option value="oculto">Ocultar</option>
+      </select>
+    </div>
+
+    <label>Ativo</label>
+    <input id="ativoInv" placeholder="Ex: PETR4">
+    <input id="valorInv" placeholder="Valor Investido R$">
+    <button onclick="salvarInvestimento()">💾 Salvar</button>
+    <button class="secondary" onclick="abrirTela('telaDashboard')">← Voltar</button>
+    <div class="lista-registros" id="listaInvestimentos"></div>
+  </div>
+</div>
+
+<div class="container hidden" id="telaAnotacoes">
+  <div class="header"><h1>📝 Anotações</h1></div>
+  <div class="content">
+    <div class="filtro-box">
+      <input type="text" id="buscaAnotacoes" placeholder="🔍 Buscar nas notas..." oninput="filtrarGeral('Anotacoes')">
+      <select id="modoAnotacoes" onchange="filtrarGeral('Anotacoes')">
+        <option value="todos">Mostrar Todas</option>
+        <option value="hoje">Hoje</option>
+        <option value="oculto">Ocultar</option>
+      </select>
+    </div>
+
+    <input id="tituloNota" placeholder="Título">
+    <textarea id="textoNota" placeholder="Sua anotação..."></textarea>
+    <button onclick="salvarAnotacao()">💾 Salvar</button>
+    <button class="secondary" onclick="abrirTela('telaDashboard')">← Voltar</button>
+    <div class="lista-registros" id="listaAnotacoes"></div>
+  </div>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwvVLwGYVfHvfVc9Zt_XzaaL75ht9FAptINbWyV9OK3d2pJ6g81ZBGRYdy64Y6YCTq3/exec";
+
+let usuarioAtual = { nome: "", cpf: "", email: "" };
+let registrosCache = { financeiro: [], investimentos: [], anotacoes: [] };
+
+// --- FUNÇÃO DE FILTRAGEM DINÂMICA (A QUE VOCÊ PEDIU) ---
+function filtrarGeral(tela) {
+  const termo = document.getElementById(`busca${tela}`).value.toLowerCase();
+  const dataIni = document.getElementById(`ini${tela}`) ? document.getElementById(`ini${tela}`).value : "";
+  const dataFim = document.getElementById(`fim${tela}`) ? document.getElementById(`fim${tela}`).value : "";
+  const modo = document.getElementById(`modo${tela}`).value;
+  
+  let dados = registrosCache[tela.toLowerCase()] || [];
+
+  if (modo === "oculto") {
+    exibirRegistros(tela, []);
+    return;
+  }
+
+  const filtrados = dados.filter(reg => {
+    // 1. Filtro de Texto (procura em todas as colunas do registro)
+    const linhaTexto = reg.join(" ").toLowerCase();
+    const passaTexto = termo === "" || linhaTexto.includes(termo);
+
+    // 2. Tratamento de Data do Registro (reg[0] é o timestamp do sistema: "dd/mm/aaaa hh:mm:ss")
+    const dataPartes = reg[0].split(' ')[0].split('/');
+    const dataRegISO = `${dataPartes[2]}-${dataPartes[1]}-${dataPartes[0]}`; // YYYY-MM-DD
+
+    // 3. Filtro de "Hoje"
+    if (modo === "hoje") {
+      const hoje = new Date().toISOString().split('T')[0];
+      if (dataRegISO !== hoje) return false;
+    }
+
+    // 4. Filtro de Intervalo
+    const passaDataIni = dataIni === "" || dataRegISO >= dataIni;
+    const passaDataFim = dataFim === "" || dataRegISO <= dataFim;
+
+    return passaTexto && passaDataIni && passaDataFim;
+  });
+
+  exibirRegistros(tela, filtrados);
+}
+
+// --- LOGICA DE SISTEMA ---
+
+function fazerLogin() {
+  const nome = document.getElementById("nome").value;
+  const cpf = document.getElementById("cpf").value;
+  const email = document.getElementById("email").value;
+  
+  if(!nome || !cpf) return alert("Preencha nome e CPF");
+
+  mostrarLoading("loadingLogin", true);
+  fetch(API, {
+    method: "POST",
+    body: JSON.stringify({ acao: "login", nome, cpf, email })
+  })
+  .then(r => r.json())
+  .then(dados => {
+    mostrarLoading("loadingLogin", false);
+    if (dados.autorizado) {
+      usuarioAtual = dados.usuario;
+      document.getElementById("bemvindo").innerText = `Olá, ${usuarioAtual.nome.split(' ')[0]}! 👋`;
+      document.getElementById("infoUsuario").innerText = `${usuarioAtual.email} | CPF: ${usuarioAtual.cpf}`;
+      abrirTela("telaDashboard");
+      carregarResumoFinanceiro();
+    } else {
+      alert("Usuário não autorizado.");
+    }
+  });
+}
+
+function carregarRegistros(tela) {
+  const loader = document.getElementById(`loading${tela}`);
+  if(loader) loader.style.display = "block";
+
+  fetch(`${API}?acao=listar&aba=${tela.toUpperCase()}&usuario=${usuarioAtual.cpf}`)
+    .then(r => r.json())
+    .then(dados => {
+      if(loader) loader.style.display = "none";
+      registrosCache[tela.toLowerCase()] = dados.registros || [];
+      filtrarGeral(tela); // Aplica o filtro atual ao carregar
+    });
+}
+
+function exibirRegistros(tela, registros) {
+  const lista = document.getElementById(`lista${tela}`);
+  if (!registros || registros.length === 0) {
+    lista.innerHTML = "<p style='text-align:center;color:#999;padding:20px'>Nenhum registro encontrado com estes filtros.</p>";
+    return;
+  }
+
+  lista.innerHTML = registros.map((reg, idx) => `
+    <div class="registro">
+      <div class="registro-header">
+        <span>${reg[3] || ''} ${reg[4] || ''}</span>
+        <span>${reg[5] || ''}</span>
+      </div>
+      <div style="font-size:12px; color:#666; margin-top:5px">
+        Data: ${reg[0]} | ${reg[6] || ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// Auxiliares de Interface
+function abrirTela(id) {
+  document.querySelectorAll(".container").forEach(el => el.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  if (id === "telaFinanceiro") carregarRegistros("Financeiro");
+  if (id === "telaInvestimentos") carregarRegistros("Investimentos");
+  if (id === "telaAnotacoes") carregarRegistros("Anotacoes");
+}
+
+function mostrarLoading(id, show) { document.getElementById(id).style.display = show ? "block" : "none"; }
+
+function fazerLogout() { location.reload(); }
+
+// --- FUNÇÕES DE SALVAMENTO (Resumidas) ---
+function salvarFinanceiro() {
+  const dados = [new Date().toLocaleString("pt-BR"), usuarioAtual.nome, usuarioAtual.cpf, document.getElementById("tipoFin").value, document.getElementById("descFin").value, "R$ "+document.getElementById("valorFin").value, document.getElementById("dataFin").value];
+  enviar("FINANCEIRO", dados, "Financeiro");
+}
+
+function salvarInvestimento() {
+  const dados = [new Date().toLocaleString("pt-BR"), usuarioAtual.nome, usuarioAtual.cpf, "Investimento", document.getElementById("ativoInv").value, "R$ "+document.getElementById("valorInv").value, ""];
+  enviar("INVESTIMENTOS", dados, "Investimentos");
+}
+
+function salvarAnotacao() {
+  const dados = [new Date().toLocaleString("pt-BR"), usuarioAtual.nome, usuarioAtual.cpf, document.getElementById("tituloNota").value, document.getElementById("textoNota").value, "Normal"];
+  enviar("ANOTACOES", dados, "Anotacoes");
+}
+
+function enviar(aba, linha, tela) {
+  fetch(API, { method: "POST", body: JSON.stringify({ acao: "salvar", aba, linha, usuario: usuarioAtual.cpf }) })
+  .then(() => { alert("Salvo!"); carregarRegistros(tela); });
+}
+
+function carregarResumoFinanceiro() {
+  fetch(`${API}?acao=resumo&usuario=${usuarioAtual.cpf}`)
+    .then(r => r.json())
+    .then(dados => {
+      if (dados.resumo) {
+        document.getElementById("resumoFinanceiro").innerHTML = `
+          <div class="card-resumo"><div style="font-size:10px">A PAGAR</div><div class="card-resumo-valor">${dados.resumo.aPagar}</div></div>
+          <div class="card-resumo"><div style="font-size:10px">A RECEBER</div><div class="card-resumo-valor">${dados.resumo.aReceber}</div></div>
+          <div class="card-resumo"><div style="font-size:10px">SALDO</div><div class="card-resumo-valor">${dados.resumo.saldo}</div></div>
+        `;
+      }
+    });
+}
+</script>
+</body>
+</html>
